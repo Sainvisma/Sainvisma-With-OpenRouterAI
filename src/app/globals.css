@@ -1,0 +1,225 @@
+@import "tailwindcss";
+
+        /* General Styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* Gray-900 */
+            color: #d1d5db; /* Gray-300 */
+        }
+        .card {
+            background-color: #1f2937; /* Gray-800 */
+            border: 1px solid #374151; /* Gray-700 */
+            border-radius: 0.75rem;
+        }
+        .tab-btn {
+            background-color: transparent;
+            color: #9ca3af; /* Gray-400 */
+            border-bottom: 2px solid transparent;
+            transition: color 0.3s, border-color 0.3s;
+        }
+        .tab-btn.active {
+            color: #06b6d4; /* Cyan-600 */
+            border-color: #06b6d4; /* Cyan-600 */
+        }
+        /* New Gradient for Branding Tab */
+        #tab-branding.active {
+            color: #c084fc; /* Purple-400 */
+            border-color: #c084fc;
+        }
+        /* Gradient for Script Tab */
+        #tab-script.active {
+            color: #fb7185; /* Rose-400 */
+            border-color: #fb7185;
+        }
+        /* Gradient for Mentor Tab */
+        #tab-mentor.active {
+            color: #34d399; /* Emerald-400 */
+            border-color: #34d399;
+        }
+        /* Gradient for Logo Tab */
+        #tab-logo.active {
+            color: #facc15; /* Yellow-400 */
+            border-color: #facc15;
+        }
+        /* Gradient for Video Tab */
+        #tab-video.active {
+            color: #60a5fa; /* Blue-400 */
+            border-color: #60a5fa;
+        }
+        
+        .btn-primary {
+            background-color: #06b6d4; /* Cyan-600 */
+            color: white;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #0891b2; /* Cyan-700 */
+        }
+        .btn-primary:disabled {
+            background-color: #374151; /* Gray-700 */
+            color: #6b7280; /* Gray-500 */
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background-color: #374151; /* Gray-700 */
+            color: #e5e7eb; /* Gray-200 */
+            transition: background-color 0.3s;
+        }
+        .btn-secondary:hover {
+            background-color: #4b5563; /* Gray-600 */
+        }
+        .btn-secondary:disabled {
+            background-color: #1f2937; /* Gray-800 */
+            color: #4b5563; /* Gray-600 */
+            cursor: not-allowed;
+        }
+        .loader {
+            border: 3px solid rgba(6, 182, 212, 0.5); /* Cyan-600 */
+            border-left-color: #374151; /* Gray-700 */
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .file-input-label {
+            cursor: pointer;
+            border: 2px dashed #4b5563; /* Gray-600 */
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.3s, background-color 0.3s;
+        }
+        .file-input-label:hover {
+            border-color: #9ca3af; /* Gray-400 */
+            background-color: #374151; /* Gray-700 */
+        }
+        .result-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .upload-box {
+            border: 2px dashed #94a3b8;
+            transition: all 0.3s ease;
+        }
+        .upload-box.dragging {
+            border-color: #06b6d4;
+            background-color: #f1f5f9;
+        }
+        .upload-box img {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+        /* Modal Styles */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-backdrop.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background-color: #1f2937; /* Gray-800 */
+            padding: 2rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: 500px;
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-backdrop.visible .modal-content {
+            transform: scale(1);
+        }
+         /* Custom scrollbar */
+        #poses-poseListContainer::-webkit-scrollbar,
+        #mentor-chat-history::-webkit-scrollbar {
+            width: 8px;
+        }
+        #poses-poseListContainer::-webkit-scrollbar-track,
+        #mentor-chat-history::-webkit-scrollbar-track {
+            background: #374151; /* Gray-700 */
+        }
+        #poses-poseListContainer::-webkit-scrollbar-thumb,
+        #mentor-chat-history::-webkit-scrollbar-thumb {
+            background: #06b6d4; /* cyan-600 */
+            border-radius: 4px;
+        }
+        #poses-poseListContainer::-webkit-scrollbar-thumb:hover,
+        #mentor-chat-history::-webkit-scrollbar-thumb:hover {
+            background: #0891b2; /* cyan-700 */
+        }
+        .orientation-label:has(input:checked) {
+            border-color: #06b6d4; /* cyan-600 */
+            background-color: #0e7490; /* cyan-800 */
+        }
+
+        /* --- Voice Over Tab Specific Styles --- */
+        #content-voiceover .loader {
+            display: flex;
+            align-items: flex-end;
+            height: 32px;
+        }
+        #content-voiceover .loader .bar {
+            width: 5px;
+            margin: 0 2px;
+            background-color: #2563eb;
+            border-radius: 3px;
+            animation: wave 1.2s ease-in-out infinite;
+        }
+        #content-voiceover .loader .bar:nth-child(1) { height: 10px; animation-delay: 0s; }
+        #content-voiceover .loader .bar:nth-child(2) { height: 20px; animation-delay: 0.1s; }
+        #content-voiceover .loader .bar:nth-child(3) { height: 25px; animation-delay: 0.2s; }
+        #content-voiceover .loader .bar:nth-child(4) { height: 20px; animation-delay: 0.3s; }
+        #content-voiceover .loader .bar:nth-child(5) { height: 10px; animation-delay: 0.4s; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.2); }
+            50% { transform: scaleY(1); }
+        }
+        #content-voiceover .btn {
+            @apply w-full md:w-auto font-semibold py-3 px-6 rounded-lg focus:outline-none focus:ring-4 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center;
+        }
+        #content-voiceover .btn-primary { @apply bg-blue-700 text-white hover:bg-blue-800 focus:ring-blue-300; }
+        #content-voiceover .btn-secondary { @apply bg-gray-700 text-gray-200 hover:bg-gray-600 focus:ring-gray-300; }
+        #content-voiceover .voice-item.selected { @apply bg-blue-900 border-blue-600 ring-2 ring-blue-300; }
+        #content-voiceover .preview-loader {
+            width: 16px; height: 16px; border: 2px solid #9ca3af;
+            border-top-color: #2563eb; border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        #content-voiceover input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: #4b5563; border-radius: 5px; outline: none; transition: background 0.3s; }
+        #content-voiceover input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: #2563eb; border-radius: 50%; cursor: pointer; border: 2px solid #1f2937; box-shadow: 0 0 5px rgba(0,0,0,0.2); }
+        #content-voiceover input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #2563eb; border-radius: 50%; cursor: pointer; border: 2px solid #1f2937; box-shadow: 0 0 5px rgba(0,0,0,0.2); }
+
+        #content-voiceover #vo-audio-container.playing {
+            animation: pulse-blue 2s infinite;
+            border-radius: 0.5rem; /* agar animasi shadow terlihat bagus */
+        }
+        @keyframes pulse-blue {
+            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+            70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+        }
+    
