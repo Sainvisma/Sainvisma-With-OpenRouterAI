@@ -1,81 +1,185 @@
 @import "tailwindcss";
 
+        /* ============================================
+           AKADEMI SAINVISMA — Design System
+           Based on Figma Reference:
+           Navy Blue (#1B2A5B) + Golden Yellow (#F5B731)
+           Clean, minimalist, professional, light theme
+           ============================================ */
+
+        :root {
+            /* Primary Colors */
+            --color-navy: #1B2A5B;
+            --color-navy-light: #2A3E7A;
+            --color-navy-dark: #101D42;
+            --color-navy-50: #E8EBF2;
+            --color-navy-100: #C5CBDB;
+            
+            /* Accent / Gold */
+            --color-gold: #F5B731;
+            --color-gold-light: #FFCF5C;
+            --color-gold-dark: #D9A01A;
+            
+            /* Neutrals — Light Theme */
+            --color-bg: #F5F7FB;
+            --color-surface: #FFFFFF;
+            --color-surface-alt: #EDF0F7;
+            --color-border: #D8DDE8;
+            --color-border-light: #E8ECF3;
+            
+            /* Text */
+            --color-text-primary: #1B2A5B;
+            --color-text-secondary: #5A6484;
+            --color-text-muted: #8B93A7;
+            --color-text-inverse: #FFFFFF;
+            
+            /* Functional */
+            --color-success: #22A06B;
+            --color-error: #E34935;
+            --color-warning: #F5B731;
+            --color-info: #3B82F6;
+            
+            /* Shadows */
+            --shadow-sm: 0 1px 2px rgba(27, 42, 91, 0.06);
+            --shadow-md: 0 4px 12px rgba(27, 42, 91, 0.08);
+            --shadow-lg: 0 8px 24px rgba(27, 42, 91, 0.10);
+            --shadow-xl: 0 12px 40px rgba(27, 42, 91, 0.12);
+            
+            /* Radius */
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --radius-xl: 20px;
+        }
+
         /* General Styles */
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #111827; /* Gray-900 */
-            color: #d1d5db; /* Gray-300 */
+            font-family: 'Poppins', 'Inter', sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text-secondary);
+            line-height: 1.6;
         }
+
+        /* Blueprint Grid Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(27, 42, 91, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(27, 42, 91, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Cards */
         .card {
-            background-color: #1f2937; /* Gray-800 */
-            border: 1px solid #374151; /* Gray-700 */
-            border-radius: 0.75rem;
+            background-color: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
         }
+        .card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Tab Button Base */
         .tab-btn {
             background-color: transparent;
-            color: #9ca3af; /* Gray-400 */
+            color: var(--color-text-muted);
             border-bottom: 2px solid transparent;
-            transition: color 0.3s, border-color 0.3s;
+            transition: color 0.3s, border-color 0.3s, background-color 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.875rem;
+            border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+        }
+        .tab-btn:hover {
+            color: var(--color-navy);
+            background-color: var(--color-navy-50);
         }
         .tab-btn.active {
-            color: #06b6d4; /* Cyan-600 */
-            border-color: #06b6d4; /* Cyan-600 */
+            color: var(--color-navy);
+            border-color: var(--color-gold);
+            background-color: var(--color-surface);
+            font-weight: 600;
         }
-        /* New Gradient for Branding Tab */
-        #tab-branding.active {
-            color: #c084fc; /* Purple-400 */
-            border-color: #c084fc;
-        }
-        /* Gradient for Script Tab */
-        #tab-script.active {
-            color: #fb7185; /* Rose-400 */
-            border-color: #fb7185;
-        }
-        /* Gradient for Mentor Tab */
-        #tab-mentor.active {
-            color: #34d399; /* Emerald-400 */
-            border-color: #34d399;
-        }
-        /* Gradient for Logo Tab */
-        #tab-logo.active {
-            color: #facc15; /* Yellow-400 */
-            border-color: #facc15;
-        }
-        /* Gradient for Video Tab */
+
+        /* Tab active color overrides — unified navy+gold scheme */
+        #tab-branding.active,
+        #tab-script.active,
+        #tab-mentor.active,
+        #tab-logo.active,
         #tab-video.active {
-            color: #60a5fa; /* Blue-400 */
-            border-color: #60a5fa;
+            color: var(--color-navy);
+            border-color: var(--color-gold);
         }
-        
+
+        /* Tab Icon styling */
+        .tab-btn .tab-icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.75;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .tab-btn.active .tab-icon {
+            color: var(--color-gold-dark);
+        }
+
+        /* Primary Button */
         .btn-primary {
-            background-color: #06b6d4; /* Cyan-600 */
-            color: white;
-            transition: background-color 0.3s;
+            background-color: var(--color-navy);
+            color: var(--color-text-inverse);
+            transition: all 0.3s ease;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            box-shadow: var(--shadow-sm);
         }
         .btn-primary:hover {
-            background-color: #0891b2; /* Cyan-700 */
+            background-color: var(--color-navy-light);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
         }
         .btn-primary:disabled {
-            background-color: #374151; /* Gray-700 */
-            color: #6b7280; /* Gray-500 */
+            background-color: var(--color-border);
+            color: var(--color-text-muted);
             cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
         }
+
+        /* Secondary Button */
         .btn-secondary {
-            background-color: #374151; /* Gray-700 */
-            color: #e5e7eb; /* Gray-200 */
-            transition: background-color 0.3s;
+            background-color: var(--color-surface-alt);
+            color: var(--color-text-primary);
+            transition: all 0.3s ease;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
         }
         .btn-secondary:hover {
-            background-color: #4b5563; /* Gray-600 */
+            background-color: var(--color-border-light);
+            border-color: var(--color-navy-100);
         }
         .btn-secondary:disabled {
-            background-color: #1f2937; /* Gray-800 */
-            color: #4b5563; /* Gray-600 */
+            background-color: var(--color-surface);
+            color: var(--color-text-muted);
             cursor: not-allowed;
         }
+
+        /* Loader */
         .loader {
-            border: 3px solid rgba(6, 182, 212, 0.5); /* Cyan-600 */
-            border-left-color: #374151; /* Gray-700 */
+            border: 3px solid var(--color-border);
+            border-left-color: var(--color-navy);
             width: 24px;
             height: 24px;
             border-radius: 50%;
@@ -85,40 +189,50 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
+        /* File Input Label */
         .file-input-label {
             cursor: pointer;
-            border: 2px dashed #4b5563; /* Gray-600 */
+            border: 2px dashed var(--color-border);
             padding: 1.5rem;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             transition: border-color 0.3s, background-color 0.3s;
+            border-radius: var(--radius-md);
+            background-color: var(--color-surface-alt);
         }
         .file-input-label:hover {
-            border-color: #9ca3af; /* Gray-400 */
-            background-color: #374151; /* Gray-700 */
+            border-color: var(--color-navy-100);
+            background-color: var(--color-navy-50);
         }
+
+        /* Result Card */
         .result-card {
             transition: transform 0.3s, box-shadow 0.3s;
         }
         .result-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
         }
+
+        /* Upload Box */
         .upload-box {
-            border: 2px dashed #94a3b8;
+            border: 2px dashed var(--color-border);
             transition: all 0.3s ease;
+            background-color: var(--color-surface-alt);
         }
         .upload-box.dragging {
-            border-color: #06b6d4;
-            background-color: #f1f5f9;
+            border-color: var(--color-gold);
+            background-color: var(--color-navy-50);
         }
         .upload-box img {
             max-height: 100%;
             max-width: 100%;
             object-fit: contain;
         }
+
         /* Modal Styles */
         .modal-backdrop {
             position: fixed;
@@ -126,7 +240,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0,0,0,0.7);
+            background-color: rgba(27, 42, 91, 0.5);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -134,47 +248,146 @@
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.3s ease;
+            backdrop-filter: blur(4px);
         }
         .modal-backdrop.visible {
             opacity: 1;
             pointer-events: auto;
         }
         .modal-content {
-            background-color: #1f2937; /* Gray-800 */
+            background-color: var(--color-surface);
             padding: 2rem;
-            border-radius: 0.75rem;
+            border-radius: var(--radius-xl);
             width: 90%;
             max-width: 500px;
             transform: scale(0.95);
             transition: transform 0.3s ease;
+            box-shadow: var(--shadow-xl);
+            border: 1px solid var(--color-border);
         }
         .modal-backdrop.visible .modal-content {
             transform: scale(1);
         }
-         /* Custom scrollbar */
+
+        /* Custom scrollbar */
         #poses-poseListContainer::-webkit-scrollbar,
         #mentor-chat-history::-webkit-scrollbar {
-            width: 8px;
+            width: 6px;
         }
         #poses-poseListContainer::-webkit-scrollbar-track,
         #mentor-chat-history::-webkit-scrollbar-track {
-            background: #374151; /* Gray-700 */
+            background: var(--color-surface-alt);
+            border-radius: 3px;
         }
         #poses-poseListContainer::-webkit-scrollbar-thumb,
         #mentor-chat-history::-webkit-scrollbar-thumb {
-            background: #06b6d4; /* cyan-600 */
-            border-radius: 4px;
+            background: var(--color-navy-100);
+            border-radius: 3px;
         }
         #poses-poseListContainer::-webkit-scrollbar-thumb:hover,
         #mentor-chat-history::-webkit-scrollbar-thumb:hover {
-            background: #0891b2; /* cyan-700 */
-        }
-        .orientation-label:has(input:checked) {
-            border-color: #06b6d4; /* cyan-600 */
-            background-color: #0e7490; /* cyan-800 */
+            background: var(--color-navy);
         }
 
-        /* --- Voice Over Tab Specific Styles --- */
+        .orientation-label:has(input:checked) {
+            border-color: var(--color-navy);
+            background-color: var(--color-navy-50);
+            color: var(--color-navy);
+        }
+
+        /* ============================================
+           Form Input Overrides (Light Theme)
+           ============================================ */
+        textarea, input[type="text"], select {
+            background-color: var(--color-surface) !important;
+            border-color: var(--color-border) !important;
+            color: var(--color-text-primary) !important;
+            border-radius: var(--radius-md) !important;
+        }
+        textarea:focus, input[type="text"]:focus, select:focus {
+            background-color: var(--color-surface) !important;
+            border-color: var(--color-navy) !important;
+            box-shadow: 0 0 0 3px rgba(27, 42, 91, 0.1) !important;
+        }
+        textarea::placeholder, input[type="text"]::placeholder {
+            color: var(--color-text-muted) !important;
+        }
+
+        /* ============================================
+           Text color overrides for light theme
+           ============================================ */
+        .text-gray-100, .text-gray-200, .text-gray-300 {
+            color: var(--color-text-primary) !important;
+        }
+        .text-gray-400, .text-gray-500 {
+            color: var(--color-text-secondary) !important;
+        }
+        .text-gray-600 {
+            color: var(--color-text-muted) !important;
+        }
+
+        /* Override dark bg classes for light theme */
+        .bg-gray-700, .bg-gray-800, .bg-gray-900 {
+            background-color: var(--color-surface-alt) !important;
+        }
+        .bg-gray-900\/50, .bg-gray-800\/50 {
+            background-color: rgba(237, 240, 247, 0.5) !important;
+        }
+        .border-gray-600, .border-gray-700 {
+            border-color: var(--color-border) !important;
+        }
+
+        /* ============================================
+           Header & Brand Styling 
+           ============================================ */
+        .brand-header {
+            text-align: center;
+            padding: 2rem 0 1rem;
+        }
+        .brand-tagline {
+            font-family: 'Playfair Display', 'Georgia', serif;
+            font-style: italic;
+            color: var(--color-text-secondary);
+            font-size: 1.125rem;
+            margin-bottom: 0.25rem;
+        }
+        .brand-title {
+            display: inline;
+        }
+        .brand-title-akademi {
+            font-family: 'Playfair Display', 'Georgia', serif;
+            color: var(--color-navy-dark);
+            font-weight: 700;
+        }
+        .brand-title-sainvisma {
+            font-family: 'Poppins', sans-serif;
+            color: var(--color-navy);
+            font-weight: 700;
+        }
+        .brand-subtitle {
+            color: var(--color-text-secondary);
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+            padding: 0.5rem 1.5rem;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-xl);
+            display: inline-block;
+        }
+
+        /* Footer */
+        .app-footer {
+            text-align: center;
+            padding: 2rem 0 1.5rem;
+            color: var(--color-text-muted);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--color-border-light);
+            margin-top: 3rem;
+        }
+
+        /* ============================================
+           Voice Over Tab Specific Styles 
+           ============================================ */
         #content-voiceover .loader {
             display: flex;
             align-items: flex-end;
@@ -183,7 +396,7 @@
         #content-voiceover .loader .bar {
             width: 5px;
             margin: 0 2px;
-            background-color: #2563eb;
+            background-color: var(--color-navy);
             border-radius: 3px;
             animation: wave 1.2s ease-in-out infinite;
         }
@@ -200,26 +413,169 @@
         #content-voiceover .btn {
             @apply w-full md:w-auto font-semibold py-3 px-6 rounded-lg focus:outline-none focus:ring-4 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center;
         }
-        #content-voiceover .btn-primary { @apply bg-blue-700 text-white hover:bg-blue-800 focus:ring-blue-300; }
-        #content-voiceover .btn-secondary { @apply bg-gray-700 text-gray-200 hover:bg-gray-600 focus:ring-gray-300; }
-        #content-voiceover .voice-item.selected { @apply bg-blue-900 border-blue-600 ring-2 ring-blue-300; }
+        #content-voiceover .btn-primary { 
+            background-color: var(--color-navy) !important;
+            color: white !important;
+        }
+        #content-voiceover .btn-primary:hover { 
+            background-color: var(--color-navy-light) !important;
+        }
+        #content-voiceover .btn-secondary { 
+            background-color: var(--color-surface-alt) !important;
+            color: var(--color-text-primary) !important;
+            border: 1px solid var(--color-border) !important;
+        }
+        #content-voiceover .btn-secondary:hover { 
+            background-color: var(--color-border-light) !important;
+        }
+        #content-voiceover .voice-item.selected { 
+            background-color: var(--color-navy-50) !important;
+            border-color: var(--color-navy) !important;
+            box-shadow: 0 0 0 2px rgba(27, 42, 91, 0.2) !important;
+        }
         #content-voiceover .preview-loader {
-            width: 16px; height: 16px; border: 2px solid #9ca3af;
-            border-top-color: #2563eb; border-radius: 50%;
+            width: 16px; height: 16px; border: 2px solid var(--color-border);
+            border-top-color: var(--color-navy); border-radius: 50%;
             animation: spin 0.8s linear infinite;
         }
         
-        #content-voiceover input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: #4b5563; border-radius: 5px; outline: none; transition: background 0.3s; }
-        #content-voiceover input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: #2563eb; border-radius: 50%; cursor: pointer; border: 2px solid #1f2937; box-shadow: 0 0 5px rgba(0,0,0,0.2); }
-        #content-voiceover input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #2563eb; border-radius: 50%; cursor: pointer; border: 2px solid #1f2937; box-shadow: 0 0 5px rgba(0,0,0,0.2); }
+        #content-voiceover input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; background: var(--color-border); border-radius: 5px; outline: none; transition: background 0.3s; }
+        #content-voiceover input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; background: var(--color-navy); border-radius: 50%; cursor: pointer; border: 2px solid var(--color-surface); box-shadow: var(--shadow-sm); }
+        #content-voiceover input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: var(--color-navy); border-radius: 50%; cursor: pointer; border: 2px solid var(--color-surface); box-shadow: var(--shadow-sm); }
 
         #content-voiceover #vo-audio-container.playing {
-            animation: pulse-blue 2s infinite;
-            border-radius: 0.5rem; /* agar animasi shadow terlihat bagus */
+            animation: pulse-navy 2s infinite;
+            border-radius: 0.5rem;
         }
-        @keyframes pulse-blue {
-            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
-            70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+        @keyframes pulse-navy {
+            0% { box-shadow: 0 0 0 0 rgba(27, 42, 91, 0.3); }
+            70% { box-shadow: 0 0 0 12px rgba(27, 42, 91, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(27, 42, 91, 0); }
         }
-    
+
+        /* ============================================
+           Voice Item overrides for light theme
+           ============================================ */
+        .voice-item {
+            background-color: var(--color-surface) !important;
+            border-color: var(--color-border) !important;
+        }
+        .voice-item:hover {
+            background-color: var(--color-navy-50) !important;
+        }
+
+        /* ============================================
+           Mentor Chat overrides
+           ============================================ */
+        #content-mentor .bg-emerald-700\/80 {
+            background-color: var(--color-navy) !important;
+        }
+        #content-mentor .bg-emerald-600 {
+            background-color: var(--color-gold) !important;
+        }
+        #content-mentor .text-emerald-400 {
+            color: var(--color-navy) !important;
+        }
+
+        /* ============================================
+           Branding overrides
+           ============================================ */
+        .bg-purple-600, .bg-rose-600, .bg-yellow-600, .bg-blue-600, .bg-emerald-600, .bg-green-600 {
+            background-color: var(--color-navy) !important;
+        }
+        .bg-purple-600:hover, .hover\:bg-purple-700:hover,
+        .bg-rose-600:hover, .hover\:bg-rose-700:hover,
+        .bg-yellow-600:hover, .hover\:bg-yellow-700:hover,
+        .bg-blue-600:hover, .hover\:bg-blue-700:hover,
+        .hover\:bg-emerald-700:hover, .hover\:bg-green-700:hover {
+            background-color: var(--color-navy-light) !important;
+        }
+
+        /* Tone Buttons */
+        .tone-btn {
+            background-color: var(--color-surface-alt) !important;
+            border-color: var(--color-border) !important;
+            color: var(--color-text-secondary) !important;
+        }
+        .tone-btn:hover, .tone-btn.bg-rose-600 {
+            background-color: var(--color-navy) !important;
+            color: white !important;
+            border-color: var(--color-navy) !important;
+        }
+
+        /* ============================================
+           Gradient text overrides — use gold accent
+           ============================================ */
+        .bg-gradient-to-r.from-teal-500.to-lime-500,
+        .bg-gradient-to-r.from-purple-400.to-pink-400,
+        .bg-gradient-to-r.from-rose-400.to-orange-400,
+        .bg-gradient-to-r.from-yellow-400.to-amber-600,
+        .bg-gradient-to-r.from-blue-400.to-indigo-500 {
+            background: linear-gradient(135deg, var(--color-navy) 0%, var(--color-navy-light) 100%) !important;
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+        }
+
+        /* ============================================
+           Nav border override
+           ============================================ */
+        nav.border-b-2 {
+            border-color: var(--color-border) !important;
+        }
+
+        /* ============================================
+           Checkbox overrides for light theme
+           ============================================ */
+        input[type="checkbox"] {
+            accent-color: var(--color-navy);
+        }
+
+        /* ============================================
+           Pose Modal overrides
+           ============================================ */
+        #poses-poseModal > div {
+            background-color: var(--color-surface) !important;
+            border-color: var(--color-border) !important;
+        }
+
+        /* ============================================
+           Error/Info box overrides
+           ============================================ */
+        .bg-blue-900\/40 {
+            background-color: rgba(27, 42, 91, 0.06) !important;
+        }
+        .border-blue-500\/50 {
+            border-color: rgba(27, 42, 91, 0.15) !important;
+        }
+        .text-blue-200 {
+            color: var(--color-text-secondary) !important;
+        }
+
+        /* ============================================
+           Relative positioning for content above grid bg
+           ============================================ */
+        body > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============================================
+           Focus & Accessibility
+           ============================================ */
+        *:focus-visible {
+            outline: 2px solid var(--color-navy);
+            outline-offset: 2px;
+        }
+
+        /* ============================================
+           Smooth Transitions
+           ============================================ */
+        * {
+            transition-property: color, background-color, border-color, box-shadow;
+            transition-duration: 0.15s;
+            transition-timing-function: ease;
+        }
+        /* Reset transition for elements that need explicit control */
+        .loader, .loader *, [class*="animate-"], svg {
+            transition: none !important;
+        }

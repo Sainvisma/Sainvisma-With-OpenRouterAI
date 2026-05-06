@@ -53,6 +53,10 @@ export default function Home() {
         let brollModelImageMimeType = null;
         let posesUploadedFileAsDataUrl = null;
 
+        // Store untuk menyimpan base64 data URL gambar hasil generate
+        // Menghindari memasukkan base64 panjang ke atribut HTML onclick
+        const generatedImagesStore = {};
+
         // --- Tab Management ---
         function showTab(tabName) {
             tabs.forEach(tab => {
@@ -95,23 +99,39 @@ export default function Home() {
             setTimeout(() => { buttonElement.innerText = originalText; }, 2000);
         }
 
-        async function downloadImage(imageUrl, filename) {
+        function downloadBase64Image(dataUrl, filename) {
             try {
+                // Convert base64 data URL ke Blob untuk download yang reliable
+                const parts = dataUrl.split(',');
+                const mime = parts[0].match(/:(.*?);/)[1];
+                const bstr = atob(parts[1]);
+                const n = bstr.length;
+                const u8arr = new Uint8Array(n);
+                for (let i = 0; i < n; i++) u8arr[i] = bstr.charCodeAt(i);
+                const blob = new Blob([u8arr], { type: mime });
+                const blobUrl = URL.createObjectURL(blob);
+
                 const a = document.createElement('a');
                 a.style.display = 'none';
-                a.href = imageUrl;
+                a.href = blobUrl;
                 a.download = filename;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
+                // Bebaskan memory setelah download
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
             } catch (error) {
                 console.error('Error downloading image:', error);
                 showModal('Gagal Mengunduh', `
-                    <p class="mb-4">Gagal mengunduh secara otomatis. Silakan <b>tekan dan tahan</b> gambar di bawah ini untuk menyimpannya.</p>
-                    <img src="${imageUrl}" class="w-full rounded-lg border">
+                    <p class="mb-4">Gagal mengunduh secara otomatis. Silakan <b>klik kanan</b> gambar dan pilih "Save Image As".</p>
                 `);
             }
         }
+
+        // Backward-compatible alias
+        window.downloadImage = function(imageUrl, filename) {
+            downloadBase64Image(imageUrl, filename);
+        };
 
         closeModalBtn.addEventListener('click', () => universalModal.classList.remove('visible'));
         universalModal.addEventListener('click', (e) => {
@@ -312,7 +332,15 @@ export default function Home() {
 
                 let systemPrompt = '';
                 if (brollModelImageBase64) {
-                    systemPrompt = `You are an expert AI photo director. Your task is to analyze product images/description and generate 6 distinct shot ideas for a specified orientation: ${orientation}. You may also be given a model's photo and a theme to incorporate. If multiple product images are provided (e.g., a shirt and pants), generate prompts that show a model wearing the complete outfit. For each shot, provide a short title (in Indonesian) and a CONCISE English prompt for an AI image generator. The prompt should focus on essential cinematic elements (lighting, composition, mood) to create a high-quality ${orientation} photo while keeping the prompt length efficient. Respond ONLY with a valid JSON array of 6 objects.`;
+                    systemPrompt = `You are an expert AI photo director. Your task is to analyze product images/description AND the model's photo provided. Generate 6 distinct shot ideas for a specified orientation: ${orientation}. 
+
+CRITICAL INSTRUCTIONS:
+1. First, carefully analyze the model's photo and describe their physical appearance in detail (hair color/style, skin tone, approximate age range, body type, facial features).
+2. For each shot, include this model description naturally in the prompt so the AI image generator creates a consistent-looking person.
+3. If multiple product images are provided (e.g., a shirt and pants), generate prompts showing a model wearing the complete outfit.
+4. Each prompt MUST include: detailed model physical description + product being worn/held + pose + lighting/composition.
+
+Respond ONLY with a valid JSON array of 6 objects with "title" (Indonesian) and "prompt" (English, detailed).`;
                 } else {
                     systemPrompt = `You are an elite-level creative director specializing in high-end product photography. Your primary goal is to generate 6 sophisticated, modern, and elegant photoshoot concepts that are directly relevant to the product provided. First, thoroughly analyze the product image and its description to understand its category, purpose, and ideal customer. Then, based on this analysis, generate 6 unique concepts. **Absolutely no people, models, or human parts should be in the final image.** The concepts must be diverse yet consistently professional. For example, suggest setups like: the product on a polished marble slab with soft shadows, minimalist compositions with geometric shapes, scenes with clean water splashes or ripples, atmospheric shots with subtle smoke or fog, or studio setups with architectural elements and focused lighting. Avoid random or bizarre settings; every theme must feel intentional and elevate the product's appeal. For each concept, provide a short, elegant title in Indonesian and a CONCISE English prompt for the AI image generator. Respond ONLY with a valid JSON array of 6 objects.`;
                 }
@@ -372,13 +400,13 @@ export default function Home() {
 
                     let finalPrompt = '';
                     if (typeof brollModelImageBase64 !== 'undefined' && brollModelImageBase64) {
-                        finalPrompt = `Professional photo of ${brollDesc}, model posing, ${prompt}, highly detailed, 8k, photorealistic`;
+                        finalPrompt = `Professional fashion photography of ${brollDesc}, ${prompt}, studio quality, highly detailed, 8k, photorealistic, fashion magazine quality`;
                     } else {
                         finalPrompt = `High end commercial product photography of ${brollDesc}, ${prompt}, no people, elegant, highly detailed, 8k, photorealistic`;
                     }
 
-                    const encodedPrompt = encodeURIComponent(finalPrompt);
-                    const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=${seed}&nologo=true`;
+                    // Menggunakan proxy server-side untuk menghindari CORS browser
+                    const imageUrl = `/api/pollinations?prompt=${encodeURIComponent(finalPrompt)}&width=${width}&height=${height}&seed=${seed}`;
 
                     let retries = 3;
                     let response;
@@ -406,17 +434,21 @@ export default function Home() {
                     });
 
                     const safeTitle = title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                    // Simpan data gambar di store (bukan di HTML attribute)
+                    const storeKey = `broll-${id}`;
+                    generatedImagesStore[storeKey] = { base64DataUrl, title, safeTitle, id };
+
                     outputContainer.innerHTML = `
                         <div class="relative w-full h-full group">
                             <img src="${base64DataUrl}" class="w-full h-full object-cover rounded-md" alt="${title}">
                             <div class="absolute bottom-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                <button onclick="handleVideoPromptClick('${base64DataUrl}', '${title}')" class="bg-fuchsia-500 text-white p-2 rounded-full hover:bg-fuchsia-600" title="✨ Buat Prompt Video">
+                                <button data-action="video-prompt" data-store-key="${storeKey}" class="bg-fuchsia-500 text-white p-2 rounded-full hover:bg-fuchsia-600" title="✨ Buat Prompt Video">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm3 2h6v4H7V5zm8 8H5v-2h10v2z" clip-rule="evenodd" /></svg>
                                 </button>
-                                <button onclick="handleCaptionClick('${base64DataUrl}', '${title}')" class="bg-rose-500 text-white p-2 rounded-full hover:bg-rose-600" title="✨ Buat Caption">
+                                <button data-action="caption" data-store-key="${storeKey}" class="bg-rose-500 text-white p-2 rounded-full hover:bg-rose-600" title="✨ Buat Caption">
                                      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg>
                                 </button>
-                                <button onclick="downloadImage('${base64DataUrl}', 'BROCUAN_${id}_${safeTitle}.jpg')" class="bg-cyan-600 text-white p-2 rounded-full hover:bg-cyan-700" title="Unduh Gambar">
+                                <button data-action="download" data-store-key="${storeKey}" class="bg-cyan-600 text-white p-2 rounded-full hover:bg-cyan-700" title="Unduh Gambar">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
                                 </button>
                             </div>
@@ -438,6 +470,27 @@ export default function Home() {
                     brollGrid.appendChild(card);
                 });
             };
+
+            // Event delegation untuk tombol di dalam broll grid
+            brollGrid.addEventListener('click', (e) => {
+                const button = e.target.closest('[data-action]');
+                if (!button) return;
+                const storeKey = button.dataset.storeKey;
+                const data = generatedImagesStore[storeKey];
+                if (!data) return;
+
+                switch (button.dataset.action) {
+                    case 'download':
+                        downloadBase64Image(data.base64DataUrl, `BROCUAN_${data.id}_${data.safeTitle}.jpg`);
+                        break;
+                    case 'caption':
+                        window.handleCaptionClick(data.base64DataUrl, data.title);
+                        break;
+                    case 'video-prompt':
+                        window.handleVideoPromptClick(data.base64DataUrl, data.title);
+                        break;
+                }
+            });
 
             brollGenerateDescBtn.addEventListener('click', async () => {
                 const originalButtonText = brollGenerateDescBtn.innerHTML;
@@ -623,6 +676,29 @@ export default function Home() {
                 posesResultsGrid.innerHTML = '';
                 const base64Data = posesUploadedFileAsDataUrl.split(',')[1];
                 const mimeType = posesUploadedFileAsDataUrl.split(',')[0].split(':')[1].split(';')[0];
+
+                // Langkah 1: Analisis gambar upload via AI untuk deskripsi detail
+                let imageDescription = '';
+                try {
+                    posesResultsContainer.querySelector('h2').textContent = "AI sedang menganalisis gambar referensi...";
+                    const analysisPayload = {
+                        contents: [{ parts: [
+                            { text: 'Analyze this fashion image in detail. Describe: 1) The clothing items (type, color, pattern, material, brand style) 2) The model\'s physical appearance (hair color/style, skin tone, body type, approximate age) 3) Any accessories. Be very specific and detailed. Respond in English only, as a single paragraph description.' },
+                            { inlineData: { mimeType: mimeType, data: base64Data } }
+                        ] }],
+                        systemInstruction: { parts: [{ text: 'You are a fashion image analyst. Provide extremely detailed descriptions of clothing and model appearance for use in AI image generation prompts. Be specific about colors, materials, patterns, and physical features.' }] }
+                    };
+                    const analysisResp = await fetch('/api/openrouter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(analysisPayload) });
+                    if (analysisResp.ok) {
+                        const analysisResult = await analysisResp.json();
+                        imageDescription = analysisResult.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                        console.log('[Poses] Image analysis:', imageDescription.substring(0, 200));
+                    }
+                } catch (analysisErr) {
+                    console.warn('[Poses] Image analysis failed, proceeding without description:', analysisErr);
+                }
+
+                posesResultsContainer.querySelector('h2').textContent = "Membuat pose berdasarkan analisis...";
                 selectedPoses.forEach((pose, index) => {
                     const card = createPosesCard(`poses-loader-${index}`, pose);
                     card.innerHTML = `<div class="w-full aspect-[3/4] flex items-center justify-center bg-gray-900/50"><div class="loader card-loader"></div></div><div class="p-3 text-center"><p class="text-sm text-gray-400">Membuat pose...</p></div>`;
@@ -631,7 +707,7 @@ export default function Home() {
                 for (let i = 0; i < selectedPoses.length; i++) {
                     const poseText = selectedPoses[i];
                     try {
-                        const imageUrl = await generatePosesImageWithNanoBanana(base64Data, mimeType, poseText);
+                        const imageUrl = await generatePosesImageWithNanoBanana(base64Data, mimeType, poseText, imageDescription);
                         updatePosesCardWithResult(`poses-loader-${i}`, imageUrl, poseText);
                     } catch (err) {
                         console.error(`Gagal membuat pose "${poseText}":`, err);
@@ -645,11 +721,17 @@ export default function Home() {
                 posesResultsContainer.querySelector('h2').textContent = "Hasil Pose Telah Siap!";
                 posesSelectPoseBtn.disabled = false;
             }
-            async function generatePosesImageWithNanoBanana(base64ImageData, mimeType, prompt) {
+            async function generatePosesImageWithNanoBanana(base64ImageData, mimeType, prompt, imageDescription) {
                 const seed = Math.floor(Math.random() * 9999999);
-                const finalPrompt = `Professional fashion photography, fashion model posing, ${prompt}, cinematic lighting, highly detailed, photorealistic, 8k`;
-                const encodedPrompt = encodeURIComponent(finalPrompt);
-                const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=768&height=1024&seed=${seed}&nologo=true`;
+                // Gunakan deskripsi dari analisis AI jika tersedia
+                let finalPrompt = '';
+                if (imageDescription) {
+                    finalPrompt = `Professional fashion photography, ${imageDescription}, ${prompt}, cinematic lighting, highly detailed, photorealistic, 8k, fashion magazine editorial`;
+                } else {
+                    finalPrompt = `Professional fashion photography, fashion model posing, ${prompt}, cinematic lighting, highly detailed, photorealistic, 8k`;
+                }
+                // Menggunakan proxy server-side untuk menghindari CORS browser
+                const imageUrl = `/api/pollinations?prompt=${encodeURIComponent(finalPrompt)}&width=768&height=1024&seed=${seed}`;
 
                 let retries = 3;
                 let response;
@@ -688,7 +770,10 @@ export default function Home() {
             function updatePosesCardWithResult(cardId, imageUrl, poseText) {
                 const card = document.getElementById(cardId);
                 if (!card) return;
-                card.innerHTML = `<img src="${imageUrl}" alt="Generated ${poseText}" class="w-full h-auto object-cover aspect-[3/4]"><div class="p-3 text-center"><button onclick="downloadImage('${imageUrl}', '${poseText.replace(/\s/g, '_')}.png')" class="inline-flex items-center btn-primary text-sm font-semibold py-2 px-4 rounded-md"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Unduh</button></div>`;
+                // Simpan data gambar di store
+                generatedImagesStore[cardId] = { base64DataUrl: imageUrl, poseText };
+                const safePose = poseText.replace(/\s/g, '_');
+                card.innerHTML = `<img src="${imageUrl}" alt="Generated ${poseText}" class="w-full h-auto object-cover aspect-[3/4]"><div class="p-3 text-center"><button data-action="download-pose" data-store-key="${cardId}" class="inline-flex items-center btn-primary text-sm font-semibold py-2 px-4 rounded-md"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Unduh</button></div>`;
             }
             function updatePosesCardWithError(cardId, poseText, errorMessage) {
                 const card = document.getElementById(cardId);
@@ -730,6 +815,16 @@ export default function Home() {
             posesGenerateBtn.addEventListener('click', runPosesGeneration);
 
             initializePosesList();
+
+            // Event delegation untuk tombol download di poses grid
+            posesResultsGrid.addEventListener('click', (e) => {
+                const button = e.target.closest('[data-action="download-pose"]');
+                if (!button) return;
+                const storeKey = button.dataset.storeKey;
+                const data = generatedImagesStore[storeKey];
+                if (!data) return;
+                downloadBase64Image(data.base64DataUrl, `${data.poseText.replace(/\s/g, '_')}.png`);
+            });
         })();
 
         // --- Tab 3: Voice Over Logic ---
@@ -766,82 +861,62 @@ export default function Home() {
             const previewText = "Halo, ini adalah contoh suara saya untuk pratinjau.";
 
             // ============================================
-            // Web Speech API - Voice Over Engine (Browser Native TTS)
-            // Tidak memerlukan API key apapun. 100% gratis dan stabil.
+            // Edge TTS Engine — Generate Downloadable Audio
+            // Menggunakan Microsoft Edge TTS melalui /api/tts (gratis, tanpa API key)
+            // Menghasilkan file MP3 yang bisa didownload
             // ============================================
-            let browserVoices = [];
-            let selectedBrowserVoice = null;
+            let edgeTtsVoices = [];
+            let selectedVoiceId = 'id-ID-GadisNeural';
+            let currentAudioBlobUrl = null;
 
-            // Muat daftar suara dari browser
-            function loadBrowserVoices() {
-                browserVoices = window.speechSynthesis.getVoices();
-                if (browserVoices.length === 0) {
-                    // Beberapa browser memuat voices secara async
-                    window.speechSynthesis.onvoiceschanged = () => {
-                        browserVoices = window.speechSynthesis.getVoices();
-                        renderBrowserVoiceList();
-                    };
-                } else {
-                    renderBrowserVoiceList();
+            // Muat daftar suara dari backend
+            async function loadEdgeTtsVoices() {
+                try {
+                    const response = await fetch('/api/tts');
+                    const data = await response.json();
+                    edgeTtsVoices = data.voices || [];
+                    renderEdgeVoiceList();
+                } catch (error) {
+                    console.error('Failed to load TTS voices:', error);
+                    if (voiceList) {
+                        voiceList.innerHTML = '<p class="text-red-400 text-sm p-3">Gagal memuat daftar suara. Refresh halaman.</p>';
+                    }
                 }
             }
 
-            function renderBrowserVoiceList() {
+            function renderEdgeVoiceList() {
                 if (!voiceList) return;
                 voiceList.innerHTML = '';
 
-                // Filter dan urutkan: prioritaskan suara Indonesia, lalu Inggris
-                const idVoices = browserVoices.filter(v => v.lang.startsWith('id'));
-                const enVoices = browserVoices.filter(v => v.lang.startsWith('en'));
-                const otherVoices = browserVoices.filter(v => !v.lang.startsWith('id') && !v.lang.startsWith('en'));
-                const sortedVoices = [...idVoices, ...enVoices, ...otherVoices];
-
-                if (sortedVoices.length === 0) {
-                    voiceList.innerHTML = '<p class="text-gray-400 text-sm p-3">Tidak ada suara tersedia di browser ini.</p>';
+                if (edgeTtsVoices.length === 0) {
+                    voiceList.innerHTML = '<p class="text-gray-400 text-sm p-3">Tidak ada suara tersedia.</p>';
                     return;
                 }
 
-                // Pilih suara pertama sebagai default
-                selectedBrowserVoice = sortedVoices[0];
-
-                sortedVoices.forEach((voice, index) => {
+                edgeTtsVoices.forEach((voice, index) => {
                     const voiceItem = document.createElement('div');
                     voiceItem.className = 'voice-item flex items-center justify-between p-3 border border-gray-700 rounded-lg cursor-pointer transition-all hover:bg-blue-900/50';
                     if (index === 0) { voiceItem.classList.add('bg-blue-900', 'border-blue-600', 'ring-2', 'ring-blue-300'); }
 
-                    const langLabel = voice.lang.startsWith('id') ? '🇮🇩 ID' : voice.lang.startsWith('en') ? '🇺🇸 EN' : voice.lang.substring(0, 5);
-                    const nameAndGender = document.createElement('div');
-                    nameAndGender.innerHTML = `<span class="font-semibold text-gray-200">${voice.name}</span> <span class="text-xs text-gray-400 ml-2 px-2 py-1 bg-gray-700 rounded-full">${langLabel}</span>`;
+                    const langFlag = voice.lang.startsWith('id') ? '🇮🇩' : voice.lang.startsWith('en-US') ? '🇺🇸' : voice.lang.startsWith('en-GB') ? '🇬🇧' : voice.lang.startsWith('ja') ? '🇯🇵' : voice.lang.startsWith('ko') ? '🇰🇷' : '🌐';
+                    const genderIcon = voice.gender === 'Male' ? '👨' : '👩';
 
-                    const previewButton = document.createElement('button');
-                    previewButton.className = 'preview-btn text-gray-400 hover:text-blue-600 transition-colors p-1 rounded-full flex items-center justify-center';
-                    previewButton.title = `Pratinjau Suara ${voice.name}`;
-                    previewButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" /></svg>`;
+                    const nameDiv = document.createElement('div');
+                    nameDiv.innerHTML = `<span class="font-semibold text-gray-200">${genderIcon} ${voice.name}</span> <span class="text-xs text-gray-400 ml-2 px-2 py-1 bg-gray-700 rounded-full">${langFlag} ${voice.lang}</span>`;
 
-                    voiceItem.append(nameAndGender, previewButton);
+                    voiceItem.appendChild(nameDiv);
                     voiceList.appendChild(voiceItem);
 
                     voiceItem.addEventListener('click', () => {
                         container.querySelectorAll('.voice-item').forEach(item => item.classList.remove('bg-blue-900', 'border-blue-600', 'ring-2', 'ring-blue-300'));
                         voiceItem.classList.add('bg-blue-900', 'border-blue-600', 'ring-2', 'ring-blue-300');
-                        selectedBrowserVoice = voice;
-                    });
-
-                    previewButton.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        window.speechSynthesis.cancel();
-                        const utterance = new SpeechSynthesisUtterance(previewText);
-                        utterance.voice = voice;
-                        utterance.pitch = 1 + (parseFloat(pitchSlider.value) / 20); // Map -20..20 to 0..2
-                        utterance.volume = Math.min(1, Math.max(0, 0.5 + (parseFloat(volumeSlider.value) / 40))); // Map -20..20 to 0..1
-                        utterance.rate = 1;
-                        window.speechSynthesis.speak(utterance);
+                        selectedVoiceId = voice.id;
                     });
                 });
             }
 
-            // Inisialisasi suara browser
-            loadBrowserVoices();
+            // Inisialisasi suara Edge TTS
+            loadEdgeTtsVoices();
 
             // Event Listeners for controls
             pitchSlider?.addEventListener('input', () => { pitchValue.textContent = parseFloat(pitchSlider.value).toFixed(1); });
@@ -864,68 +939,50 @@ export default function Home() {
             understandBtn?.addEventListener('click', closeModal);
             guidanceModal?.addEventListener('click', (event) => { if (event.target === guidanceModal) { closeModal(); } });
 
-            audioPlayer?.addEventListener('play', () => audioContainer.classList.add('playing'));
-            audioPlayer?.addEventListener('pause', () => audioContainer.classList.remove('playing'));
-            audioPlayer?.addEventListener('ended', () => audioContainer.classList.remove('playing'));
-
             /**
-             * Generate Speech menggunakan Web Speech API + MediaRecorder
-             * Merekam audio speech ke file WAV yang bisa didownload
+             * Generate Speech menggunakan Edge TTS API (Server-side)
+             * Mengembalikan Blob URL audio MP3 yang bisa diputar dan didownload
              */
-            async function generateSpeech(text, voiceObj) {
-                return new Promise((resolve, reject) => {
-                    if (!window.speechSynthesis) {
-                        reject(new Error("Browser Anda tidak mendukung Web Speech API."));
-                        return;
-                    }
+            async function generateEdgeTtsAudio(text, voiceId) {
+                // Map pitch slider (-20..20) ke format Edge TTS
+                const pitchVal = parseFloat(pitchSlider?.value || 0);
+                const pitchStr = pitchVal >= 0 ? `+${Math.round(pitchVal)}Hz` : `${Math.round(pitchVal)}Hz`;
+                
+                // Map volume slider (-20..20) ke format Edge TTS
+                const volumeVal = parseFloat(volumeSlider?.value || 0);
+                const volumeStr = volumeVal >= 0 ? `+${Math.round(volumeVal)}%` : `${Math.round(volumeVal)}%`;
 
-                    window.speechSynthesis.cancel(); // Hentikan speech sebelumnya
-
-                    const utterance = new SpeechSynthesisUtterance(text);
-                    if (voiceObj) utterance.voice = voiceObj;
-                    utterance.pitch = 1 + (parseFloat(pitchSlider.value) / 20); // Map -20..20 to 0..2
-                    utterance.volume = Math.min(1, Math.max(0, 0.5 + (parseFloat(volumeSlider.value) / 40))); // Map -20..20 to 0..1
-                    utterance.rate = 1;
-
-                    // Menggunakan AudioContext + MediaRecorder untuk merekam audio
-                    // agar bisa di-download sebagai file WAV
-                    try {
-                        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                        const dest = audioContext.createMediaStreamDestination();
-                        const mediaRecorder = new MediaRecorder(dest.stream, { mimeType: 'audio/webm' });
-                        const chunks = [];
-
-                        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-                        mediaRecorder.onstop = () => {
-                            const blob = new Blob(chunks, { type: 'audio/webm' });
-                            const audioUrl = URL.createObjectURL(blob);
-                            audioContext.close();
-                            resolve(audioUrl);
-                        };
-                        mediaRecorder.onerror = (e) => { audioContext.close(); reject(new Error("Gagal merekam audio.")); };
-
-                        // Mulai speech dan rekaman secara bersamaan
-                        utterance.onstart = () => { mediaRecorder.start(); };
-                        utterance.onend = () => {
-                            setTimeout(() => { // Beri jeda kecil agar audio terakhir terekam
-                                if (mediaRecorder.state === 'recording') mediaRecorder.stop();
-                            }, 200);
-                        };
-                        utterance.onerror = (e) => {
-                            if (mediaRecorder.state === 'recording') mediaRecorder.stop();
-                            reject(new Error(`Speech error: ${e.error}`));
-                        };
-
-                        window.speechSynthesis.speak(utterance);
-
-                    } catch (recordError) {
-                        // Fallback: jika MediaRecorder gagal, tetap play audio tanpa download
-                        console.warn("MediaRecorder tidak tersedia, fallback ke mode play-only:", recordError);
-                        utterance.onend = () => { resolve(null); };
-                        utterance.onerror = (e) => { reject(new Error(`Speech error: ${e.error}`)); };
-                        window.speechSynthesis.speak(utterance);
-                    }
+                const response = await fetch('/api/tts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: text,
+                        voiceId: voiceId,
+                        pitch: pitchStr,
+                        volume: volumeStr,
+                    })
                 });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || `Server error: ${response.status}`);
+                }
+
+                // Server mengembalikan base64 JSON untuk menghindari bug binary response Next.js
+                const data = await response.json();
+                if (data.error) throw new Error(data.error);
+                if (!data.audio) throw new Error('Server mengembalikan response tanpa audio.');
+
+                console.log('[TTS Client] Received audio base64:', data.size, 'bytes');
+
+                // Convert base64 ke Blob
+                const bstr = atob(data.audio);
+                const n = bstr.length;
+                const u8arr = new Uint8Array(n);
+                for (let i = 0; i < n; i++) u8arr[i] = bstr.charCodeAt(i);
+                const audioBlob = new Blob([u8arr], { type: data.contentType || 'audio/mpeg' });
+
+                return audioBlob;
             }
 
             generateBtn?.addEventListener('click', async () => {
@@ -934,15 +991,41 @@ export default function Home() {
                 if (mainText.length > CHAR_LIMIT) { showError(`Teks melebihi batas ${CHAR_LIMIT} karakter.`); return; }
                 setLoadingState(true);
                 try {
-                    const audioUrl = await generateSpeech(mainText, selectedBrowserVoice);
-                    if (audioUrl) {
-                        audioPlayer.src = audioUrl;
-                        downloadBtn.href = audioUrl;
-                        downloadBtn.download = 'voice-over.webm';
-                        audioContainer.classList.remove('hidden');
-                    } else {
-                        // Fallback mode: audio sudah diputar langsung, tidak bisa download
-                        showError('Audio telah diputar. Download tidak tersedia pada browser ini.');
+                    const audioBlob = await generateEdgeTtsAudio(mainText, selectedVoiceId);
+                    
+                    // Bebaskan URL sebelumnya jika ada
+                    if (currentAudioBlobUrl) {
+                        URL.revokeObjectURL(currentAudioBlobUrl);
+                    }
+                    currentAudioBlobUrl = URL.createObjectURL(audioBlob);
+
+                    // Tampilkan audio player dan tombol download
+                    resultContainer.classList.remove('hidden');
+                    loaderContainer.classList.add('hidden');
+                    audioContainer.classList.remove('hidden');
+                    audioContainer.innerHTML = `
+                        <h3 class="text-lg font-semibold text-gray-200 mb-3">✅ Hasil Audio:</h3>
+                        <audio id="vo-audio-player-result" controls class="w-full rounded-lg mb-3"></audio>
+                        <div class="flex gap-3 justify-center">
+                            <a id="vo-download-result-btn" href="#" download="voice-over.mp3" class="btn btn-primary bg-green-600 hover:bg-green-700 text-white py-2 px-6 rounded-lg inline-flex items-center gap-2 transition font-semibold">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                Unduh Audio (.mp3)
+                            </a>
+                        </div>
+                        <p class="text-gray-500 text-xs mt-3 text-center">Audio dihasilkan oleh Microsoft Edge TTS Neural Voice</p>
+                    `;
+
+                    // Set audio player source
+                    const playerEl = document.getElementById('vo-audio-player-result');
+                    if (playerEl) {
+                        playerEl.src = currentAudioBlobUrl;
+                        playerEl.play().catch(() => {}); // Auto-play
+                    }
+
+                    // Set download link
+                    const dlBtn = document.getElementById('vo-download-result-btn');
+                    if (dlBtn) {
+                        dlBtn.href = currentAudioBlobUrl;
                     }
                 } catch (error) {
                     showError(`Terjadi kesalahan: ${error.message}`);
@@ -955,7 +1038,7 @@ export default function Home() {
                 if (isLoading) {
                     resultContainer.classList.remove('hidden'); loaderContainer.classList.remove('hidden');
                     audioContainer.classList.add('hidden'); errorMessage.classList.add('hidden');
-                    generateBtn.innerHTML = 'Membuat...';
+                    generateBtn.innerHTML = 'Membuat Audio...';
                 } else {
                     loaderContainer.classList.add('hidden');
                     generateBtn.innerHTML = 'Buat Voice Over';
@@ -1145,8 +1228,8 @@ export default function Home() {
                     const finalPrompt = `Professional logo design for a brand named '${name}'. Industry: ${industry}. Style: ${style}. Colors: ${colors || 'Suitable for industry'}. High quality, flat design, clean lines, professional vector graphics, white background.`;
                     promptDisplay.textContent = `Prompt: "${finalPrompt}"`;
 
-                    const encodedPrompt = encodeURIComponent(finalPrompt);
-                    const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=1024&seed=${seed}&nologo=true`;
+                    // Menggunakan proxy server-side untuk menghindari CORS browser
+                    const imageUrl = `/api/pollinations?prompt=${encodeURIComponent(finalPrompt)}&width=1024&height=1024&seed=${seed}`;
 
                     // Fetch with retry (3 attempts) – jauh lebih stabil daripada new Image()
                     let fetchSuccess = false;
@@ -1540,46 +1623,68 @@ export default function Home() {
 
             <div className="relative w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
 
-                <header className="text-center mb-6">
-                    <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-teal-500 to-lime-500">
-                        Akademi Sainvisma
+                <header className="brand-header text-center mb-6 flex flex-col items-center">
+                    <div className="mb-4">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img 
+                            src="/logo.png" 
+                            alt="Logo Sainvisma" 
+                            className="h-[60px] w-auto object-contain"
+                        />
+                    </div>
+                    <p className="brand-tagline" style={{fontFamily: "'Playfair Display', Georgia, serif"}}>
+                        Saatnya UMKM Siap Naik Kelas
+                    </p>
+                    <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold">
+                        <span className="brand-title-akademi" style={{fontFamily: "'Playfair Display', Georgia, serif"}}>Akademi </span>
+                        <span className="brand-title-sainvisma" style={{fontFamily: "'Poppins', sans-serif"}}>Sainvisma</span>
                     </h1>
-                    <p className="text-lg text-gray-400 mt-2 max-w-3xl mx-auto">
+                    <p className="brand-subtitle mt-3">
                         Desain Visual Jenama - Kreasi Visual Praktis Foto dan Video dengan AI Gemini
                     </p>
                 </header>
 
                 {/* Tab Navigation */}
-                <nav className="flex justify-center border-b-2 border-gray-700 mb-8 flex-wrap gap-2">
-                    <button id="tab-broll" className="tab-btn px-6 py-3 font-semibold active">
-                        ✨ Foto Produk
+                <nav className="flex justify-center border-b-2 border-gray-700 mb-8 flex-wrap gap-1">
+                    <button id="tab-broll" className="tab-btn px-5 py-3 font-semibold active">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                        Foto Produk
                     </button>
-                    <button id="tab-poses" className="tab-btn px-6 py-3 font-semibold">
-                        💃 Pose Fashion
+                    <button id="tab-poses" className="tab-btn px-5 py-3 font-semibold">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M15 22v-4l3-3-3-3V9"/><path d="M9 22v-4l-3-3 3-3V9"/></svg>
+                        Pose Fashion
                     </button>
-                    <button id="tab-script" className="tab-btn px-6 py-3 font-semibold text-rose-400 hover:text-rose-300">
-                        🎬 Kreator Skrip
+                    <button id="tab-script" className="tab-btn px-5 py-3 font-semibold">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m16 13 5.223 3.482a.5.5 0 0 1 0 .836L16 20.768"/><rect x="2" y="6" width="14" height="6" rx="2"/><path d="M2 12h14"/><rect x="2" y="12" width="14" height="6" rx="2"/></svg>
+                        Kreator Skrip
                     </button>
-                    <button id="tab-voiceover" className="tab-btn px-6 py-3 font-semibold">
-                        🎤 Voice Over
+                    <button id="tab-voiceover" className="tab-btn px-5 py-3 font-semibold">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                        Voice Over
                     </button>
-                    <button id="tab-video" className="tab-btn px-6 py-3 font-semibold text-blue-400 hover:text-blue-300">
-                        🎥 Video Generator
+                    <button id="tab-video" className="tab-btn px-5 py-3 font-semibold">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m16 13 5.223 3.482a.5.5 0 0 1 0 .836L16 20.768"/><rect x="2" y="2" width="14" height="20" rx="2"/></svg>
+                        Video
                     </button>
-                    <a href="https://opal.google/?flow=drive:/1GuIYAs3-fRDr2PI9GwaVstCQdHBvqNTk&shared&mode=app" target="_blank" rel="noopener noreferrer" className="tab-btn px-6 py-3 font-semibold">
+                    <a href="https://opal.google/?flow=drive:/1GuIYAs3-fRDr2PI9GwaVstCQdHBvqNTk&shared&mode=app" target="_blank" rel="noopener noreferrer" className="tab-btn px-5 py-3 font-semibold">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                         Veo Generator
                     </a>
-                    <button id="tab-branding" className="tab-btn px-6 py-3 font-semibold text-purple-400 hover:text-purple-300">
-                        🧠 Konsultan Branding
+                    <button id="tab-branding" className="tab-btn px-5 py-3 font-semibold">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                        Konsultan Branding
                     </button>
-                    <button id="tab-logo" className="tab-btn px-6 py-3 font-semibold text-yellow-400 hover:text-yellow-300">
-                        🎨 Logo Maker
+                    <button id="tab-logo" className="tab-btn px-5 py-3 font-semibold">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="13.5" cy="6.5" r="0.5" fill="currentColor"/><circle cx="17.5" cy="10.5" r="0.5" fill="currentColor"/><circle cx="8.5" cy="7.5" r="0.5" fill="currentColor"/><circle cx="6.5" cy="12.5" r="0.5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.555C21.965 6.012 17.461 2 12 2Z"/></svg>
+                        Logo Maker
                     </button>
-                    <button id="tab-mentor" className="tab-btn px-6 py-3 font-semibold text-emerald-400 hover:text-emerald-300">
-                        🎓 Mentor Bisnis
+                    <button id="tab-mentor" className="tab-btn px-5 py-3 font-semibold">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        Mentor Bisnis
                     </button>
-                    <a href="https://www.meta.ai/" target="_blank" rel="noopener noreferrer" className="tab-btn px-6 py-3 font-semibold">
-                        Meta AI Unlimited Image to Video
+                    <a href="https://www.meta.ai/" target="_blank" rel="noopener noreferrer" className="tab-btn px-5 py-3 font-semibold">
+                        <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        Meta AI
                     </a>
                 </nav>
 
