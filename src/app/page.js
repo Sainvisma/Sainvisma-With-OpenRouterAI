@@ -77,7 +77,7 @@ export default function Home() {
         tabScript.addEventListener('click', () => showTab('script'));
         tabMentor.addEventListener('click', () => showTab('mentor'));
         tabLogo.addEventListener('click', () => showTab('logo'));
-        tabVideo.addEventListener('click', () => showTab('video'));
+        // tabVideo.addEventListener('click', () => showTab('video'));
 
         // --- Common Functions ---
         function showModal(title, content) {
@@ -1640,7 +1640,7 @@ Respond ONLY with a valid JSON array of 6 objects with "title" (Indonesian) and 
                         <span className="brand-title-sainvisma" style={{fontFamily: "'Poppins', sans-serif"}}>Sainvisma</span>
                     </h1>
                     <p className="brand-subtitle mt-3">
-                        Desain Visual Jenama - Kreasi Visual Praktis Foto dan Video dengan AI Gemini
+                        Desain Visual Jenama - Kreasi Visual Praktis Foto dan Voice dengan AI Gemini
                     </p>
                 </header>
 
@@ -1662,10 +1662,10 @@ Respond ONLY with a valid JSON array of 6 objects with "title" (Indonesian) and 
                         <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
                         Voice Over
                     </button>
-                    <button id="tab-video" className="tab-btn px-5 py-3 font-semibold">
+                    {/* <button id="tab-video" className="tab-btn px-5 py-3 font-semibold">
                         <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m16 13 5.223 3.482a.5.5 0 0 1 0 .836L16 20.768"/><rect x="2" y="2" width="14" height="20" rx="2"/></svg>
                         Video
-                    </button>
+                    </button> */}
                     <a href="https://opal.google/?flow=drive:/1GuIYAs3-fRDr2PI9GwaVstCQdHBvqNTk&shared&mode=app" target="_blank" rel="noopener noreferrer" className="tab-btn px-5 py-3 font-semibold">
                         <svg className="tab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                         Veo Generator
