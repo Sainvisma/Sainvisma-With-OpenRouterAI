@@ -60,6 +60,8 @@ export default function Home() {
         // --- Tab Management ---
         function showTab(tabName) {
             tabs.forEach(tab => {
+                if (!tab.btn || !tab.content) return; // Skip if tab element is commented out or missing
+                
                 if (tab.name === tabName) {
                     tab.btn.classList.add('active');
                     tab.content.classList.remove('hidden');
