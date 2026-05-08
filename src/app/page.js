@@ -1747,7 +1747,7 @@ Respond ONLY with a valid JSON array of 6 objects with "title" (Indonesian) and 
                                     <h2 className="text-xl font-semibold mb-3 text-gray-100">5. Orientasi Gambar</h2>
                                     <div className="flex gap-4">
                                         <label htmlFor="broll-orientation-horizontal" className="orientation-label flex items-center gap-2 p-3 border border-gray-600 rounded-lg cursor-pointer flex-1 justify-center transition text-gray-300">
-                                            <input type="radio" id="broll-orientation-horizontal" name="broll-orientation" value="horizontal" className="hidden" checked />
+                                            <input type="radio" id="broll-orientation-horizontal" name="broll-orientation" value="horizontal" className="hidden" defaultChecked />
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="12" x="3" y="6" rx="2"></rect></svg>
                                             <span>Horizontal</span>
                                         </label>
